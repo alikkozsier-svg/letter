@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Petite question 🙂</title>
+  <style>
+    :root{
+      --bg1:#fff1f5;
+      --bg2:#ffe4e6;
+      --red:#ef4444;
+      --ink:#111827;
+      --card:#ffffffee;
+    }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color:var(--ink);
+      overflow:hidden;
+    }
+
+    /* Hearts always on */
+    .hearts{ position:fixed; inset:0; pointer-events:none; z-index:0; }
+    .heart{
+      position:absolute;
+      width:14px; height:14px;
+      background: rgba(239, 68, 68, 0.28);
+      transform: rotate(45deg);
+      border-radius:3px;
+      animation: floatUp linear infinite;
+      opacity:0;
+    }
+    .heart::before,.heart::after{
+      content:"";
+      position:absolute;
+      width:14px; height:14px;
+      background:inherit;
+      border-radius:50%;
+    }
+    .heart::before{ left:-7px; top:0; }
+    .heart::after { left:0; top:-7px; }
+    @keyframes floatUp{
+      from { transform: translateY(120vh) rotate(45deg); opacity: 0; }
+      15%  { opacity: 1; }
+      to   { transform: translateY(-20vh) rotate(45deg); opacity: 0; }
+    }
+
+    /* Stage container */
+    .stage{
+      position:relative;
+      width:min(600px, 92vw);
+      height:min(520px, 80vh);
+      display:grid;
+      place-items:center;
+      z-index:2;
+    }
+
+    /* Envelope wrapper slides up */
+    .envelopeWrap{
+      width:min(520px, 92vw);
+      transform: translateY(40px);
+      opacity:0;
+      animation: riseIn 900ms ease forwards;
+    }
+    @keyframes riseIn{
+      to { transform: translateY(0); opacity:1; }
+    }
+
+    /* Envelope */
+    .envelope{
+      position:relative;
+      width:100%;
+      height:240px;
+      border-radius:18px;
+      background: #fff;
+      box-shadow: 0 16px 44px rgba(0,0,0,.16);
+      overflow:hidden;
+      border: 1px solid rgba(0,0,0,.06);
+    }
+
+    /* Bottom of envelope */
+    .envBottom{
+      position:absolute; inset:0;
+      background: linear-gradient(180deg, #ffffff, #fff3f6);
+    }
+
+    /* Side triangles */
+    .envLeft, .envRight{
+      position:absolute;
+      top:0; bottom:0;
+      width:55%;
+      background: #fff7f9;
+    }
+    .envLeft{
+      left:-5%;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+      border-right: 1px solid rgba(0,0,0,.05);
+    }
+    .envRight{
+      right:-5%;
+      clip-path: polygon(100% 0, 0 50%, 100% 100%);
+      border-left: 1px solid rgba(0,0,0,.05);
+    }
+
+    /* Flap */
+    .flap{
+      position:absolute;
+      inset:0;
+      clip-path: polygon(0 0, 50% 58%, 100% 0);
+      background: #ffe9ef;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 700ms ease;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+
+    /* Little seal */
+    .seal{
+      position:absolute;
+      left:50%;
+      top:55%;
+      transform: translate(-50%,-50%);
+      width:44px; height:44px;
+      border-radius:999px;
+      background: var(--red);
+      box-shadow: 0 12px 22px rgba(239,68,68,.25);
+      display:grid;
+      place-items:center;
+      color:#fff;
+      font-weight:900;
+      user-select:none;
+      z-index:5;
+    }
+
+    /* Letter inside envelope */
+    .letter{
+      position:absolute;
+      left:50%;
+      bottom:-170px;
+      transform: translateX(-50%);
+      width: calc(100% - 34px);
+      background: var(--card);
+      border-radius:16px;
+      padding:22px 20px;
+      border: 1px solid rgba(0,0,0,.06);
+      box-shadow: 0 12px 26px rgba(0,0,0,.10);
+      transition: bottom 900ms cubic-bezier(.2,.9,.2,1), opacity 400ms ease;
+      opacity:0.98;
+      z-index:4;
+    }
+
+    /* Letter content */
+    h1{ margin:0 0 10px; font-size:22px; }
+    p{ margin:10px 0; font-size:16px; line-height:1.5; }
+
+    .buttons{
+      margin-top:16px;
+      display:flex;
+      justify-content:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    button{
+      border:none;
+      padding:12px 18px;
+      border-radius:14px;
+      font-size:15px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+      transition: transform .08s ease, opacity .2s ease;
+    }
+    button:active{ transform: scale(.97); }
+    #oui{ background: var(--red); color:#fff; }
+    #non{ background:#f3f4f6; color:var(--ink); }
+
+    .ps{
+      margin-top:14px;
+      font-size:13px;
+      opacity:.85;
+    }
+
+    /* Open state */
+    .open .flap{ transform: rotateX(180deg); }
+    .open .letter{ bottom:14px; opacity:1; }
+
+    /* Parade */
+    .parade{ position:fixed; inset:0; pointer-events:none; z-index:1; display:none; }
+    .banner{
+      position:fixed; left:50%; top:10%;
+      transform:translateX(-50%);
+      z-index:1; display:none;
+      padding:10px 16px; border-radius:999px;
+      background: rgba(17,24,39,0.85);
+      color:#fff; font-weight:900;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.18);
+      user-select:none;
+    }
+    .confetti{
+      position:absolute; width:10px; height:18px;
+      border-radius:4px; opacity:0;
+      animation: fall linear infinite;
+    }
+    @keyframes fall{
+      from { transform: translateY(-30px) rotate(0deg); opacity: 0; }
+      10%  { opacity: 1; }
+      to   { transform: translateY(calc(100vh + 40px)) rotate(360deg); opacity: 0.95; }
+    }
+    .baby{
+      position:absolute;
+      font-size: 34px;
+      filter: drop-shadow(0 10px 10px rgba(0,0,0,.15));
+      animation: march linear infinite, bounce .45s ease-in-out infinite alternate;
+      opacity: 0.98;
+    }
+    @keyframes march{
+      from { transform: translateX(-160px); }
+      to   { transform: translateX(calc(100vw + 160px)); }
+    }
+    @keyframes bounce{
+      from { margin-top: 0px; }
+      to   { margin-top: -12px; }
+    }
+
+    /* small hint */
+    .hint{
+      text-align:center;
+      font-size:13px;
+      opacity:.8;
+      margin-top:12px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="hearts" id="hearts"></div>
+  <div class="parade" id="parade"></div>
+  <div class="banner" id="banner">PARADE 👶💃 🎉</div>
+
+  <div class="stage">
+    <div class="envelopeWrap" id="wrap">
+      <div class="envelope" id="envelope">
+        <div class="envBottom"></div>
+        <div class="envLeft"></div>
+        <div class="envRight"></div>
+
+        <div class="flap"></div>
+        <div class="seal" id="seal">💌</div>
+
+        <div class="letter" id="letter">
+          <h1 id="title">Saluttt 🙂</h1>
+          <p id="text">
+            Petite question,<br><br>
+            Est-ce que tu voudrais être ma Valentine le 14 février ?
+          </p>
+
+          <div class="buttons" id="buttons">
+            <button id="oui">Oui</button>
+            <button id="non">Non</button>
+          </div>
+
+          <div class="ps" id="ps">
+            PS : je ne verrai pas ta réponse ici, donc stp dis-moi aussi sur Insta 🙂
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">Tape sur l’enveloppe pour l’ouvrir ✨</div>
+    </div>
+  </div>
+
+  <script>
+    // OPTIONAL: if you want to open IG draft on "Oui"
+    // Put your IG username here (without @). Leave as "" to disable.
+    const IG_USERNAME = "";
+    const IG_MESSAGE_YES = "Oui 😊💋";
+
+    function openInstagramDM(message) {
+      if (!IG_USERNAME) return;
+      const url = `https://www.instagram.com/direct/new/?username=${encodeURIComponent(IG_USERNAME)}&text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank");
+    }
+
+    // Hearts always on
+    const heartsContainer = document.getElementById("hearts");
+    for (let i = 0; i < 18; i++) {
+      const h = document.createElement("div");
+      h.className = "heart";
+      h.style.left = Math.random() * 100 + "%";
+      h.style.animationDuration = (6 + Math.random() * 7) + "s";
+      h.style.animationDelay = (Math.random() * 6) + "s";
+      heartsContainer.appendChild(h);
+    }
+
+    // Envelope open interaction
+    const wrap = document.getElementById("wrap");
+    const envelope = document.getElementById("envelope");
+    const seal = document.getElementById("seal");
+
+    function openEnvelope(){
+      wrap.classList.add("open");
+      // Remove hint after open
+      const hint = document.querySelector(".hint");
+      if (hint) hint.style.display = "none";
+    }
+
+    envelope.addEventListener("click", openEnvelope);
+    seal.addEventListener("click", (e) => { e.stopPropagation(); openEnvelope(); });
+
+    // Parade
+    const parade = document.getElementById("parade");
+    const banner = document.getElementById("banner");
+    let running = false;
+
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function startConfetti(amount = 180){
+      for (let i = 0; i < amount; i++) {
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = rand(0, 100) + "vw";
+        c.style.top  = rand(-20, 0) + "vh";
+        c.style.background = `rgba(${Math.floor(rand(50,255))},${Math.floor(rand(50,255))},${Math.floor(rand(50,255))},0.9)`;
+        c.style.animationDuration = rand(2.6, 5.2) + "s";
+        c.style.animationDelay = rand(0, 1.5) + "s";
+        parade.appendChild(c);
+      }
+    }
+
+    function startBabyParade(rows = 10, perRow = 12){
+      const total = rows * perRow;
+      for (let i = 0; i < total; i++) {
+        const b = document.createElement("div");
+        b.className = "baby";
+        b.textContent = "👶💃";
+        const row = i % rows;
+        const top = 20 + row * (65 / Math.max(rows, 1));
+        b.style.top = `calc(${top}vh + ${rand(-10, 10)}px)`;
+        b.style.animationDuration = rand(2.8, 6.8) + "s, .45s";
+        b.style.animationDelay = rand(0, 2.0) + "s, 0s";
+        b.style.fontSize = (24 + Math.random() * 28) + "px";
+        parade.appendChild(b);
+      }
+    }
+
+    function startParade(){
+      if (running) return;
+      running = true;
+      parade.innerHTML = "";
+      parade.style.display = "block";
+      banner.style.display = "block";
+      startConfetti(200);
+      startBabyParade(10, 12); // 120 babies
+    }
+
+    // Buttons
+    const title = document.getElementById("title");
+    const text = document.getElementById("text");
+    const buttons = document.getElementById("buttons");
+
+    document.getElementById("oui").addEventListener("click", () => {
+      title.textContent = "Yayyy 😊💋";
+      text.textContent = "À bientôt à BX :))";
+      buttons.style.display = "none";
+      startParade();
+      openInstagramDM(IG_MESSAGE_YES);
+    });
+
+    document.getElementById("non").addEventListener("click", () => {
+      title.textContent = "Pas de problème 🙂";
+      text.textContent = "Merci d’avoir répondu.";
+      buttons.style.display = "none";
+      parade.style.display = "none";
+      banner.style.display = "none";
+    });
+  </script>
+</body>
+</html>
